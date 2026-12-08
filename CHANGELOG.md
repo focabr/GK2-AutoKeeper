@@ -4,6 +4,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-08
+**Tested on game 1.013 (1.013.5).** Still needs game 1.011 or newer; the bench option needs 1.012.
+
+Fixed (in-game test on 1.013.5: 4 bodies, two of them fetched from outside the morgue door, no errors):
+- Game 1.013 added a parameter to `MovementComponent.StartPath` (`teleportIfUnreachable`, default true), which broke the
+  bot's walking (the old call no longer existed: "method not found"). The bot now calls the new overload with
+  `teleportIfUnreachable = false` (it must walk, never teleport) and still works on 1.011/1.012 (resolved by reflection).
+- The bot stood still in the morgue ("waiting for the crematorium to be free") with a free table while two new bodies lay
+  outside the door. Game 1.013 only places a dropped item in the world when its spot is on screen; the bodies the donkey
+  delivers while you are in the morgue (and every item on the ground of a freshly loaded save) wait in a queue until that
+  spot comes into view, and the bot only read the placed items. It now sees the queued ones too, walks to them (the game
+  places the body as the bot gets close), follows the body if the game settles it somewhere else, and no longer drops the
+  walk with "the body is no longer on the ground" while the body is still queued. The F10 dump also lists the queued items
+  (`"queued": true`).
+
+New:
+- Game 1.013 has 8 hot bar slots (keys 1-8). "Eat from the hot bar" now also uses food pinned to keys 5-8.
+
 ## [0.4.2] - 2026-11-15
 **Tested on game 1.012 (1.012.7).** Still needs game 1.011 or newer; the bench option needs 1.012.
 

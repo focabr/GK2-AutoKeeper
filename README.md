@@ -23,11 +23,11 @@ no save editing, no game files modified.
 | Eats from the hotbar when energy is low, several items in a row without going over the max; skips insanity food | 0.2.3 / 0.3.13 | ✅ |
 | Checks the crematorium on arrival and collects what is ready | 0.2.6 / 0.3.4 | ✅ |
 | Parks autopsied bodies on an empty pallet while the crematorium burns | 0.3.5 | ✅ |
-| A free crematorium is fed first: a finished body goes in before the next extraction starts | 0.4.1 | ⏳ |
+| A free crematorium is fed first: a finished body goes in before the next extraction starts | 0.4.1 | ✅ |
 | Fetches bodies left in other areas (e.g. outside the morgue) as its last task | 0.3.7 | ✅ |
 | With nothing to do (e.g. after sleeping at home), walks back to the morgue and waits there | 0.3.30 | ✅ |
-| Optional: with no bodies, rests on the campfire bench (game 1.012+; time runs 50x while seated) and stands up when work arrives | 0.4.2 | ⏳ |
-| Stores **only what it collected** in the nearest chest with room when the inventory is nearly full — between bodies, not mid-autopsy; if a chest fills up, the rest goes to the next one; goes straight to a chest that takes everything instead of two chests per trip | 0.2.6 / 0.3.12 / 0.3.35 / 0.3.36 / 0.4.1 | ⏳ |
+| Optional: with no bodies, rests on the campfire bench (game 1.012+; time runs 50x while seated) and stands up when work arrives | 0.4.2 | ✅ |
+| Stores **only what it collected** in the nearest chest with room when the inventory is nearly full — between bodies, not mid-autopsy; if a chest fills up, the rest goes to the next one; goes straight to a chest that takes everything instead of two chests per trip | 0.2.6 / 0.3.12 / 0.3.35 / 0.3.36 / 0.4.1 | ✅ |
 | Safety: never holds Action while the game aims at another object; stops if items go from a nearby chest into the inventory (zombie workers taking from chests no longer stop it) | 0.3.8 / 0.3.10 / 0.4.1 | ⏳ |
 | Works from the spot the game itself uses (no shuffling around the table) | 0.3.13 | ✅ |
 | Resets its memory when you load a save or return to the menu | 0.3.11 | ✅ |
@@ -71,7 +71,7 @@ Where the files are (`<game>` = the Graveyard Keeper 2 folder):
 - **F10 diagnostic:** press **F10** at the moment of the problem → `<game>/BepInEx/config/AutoKeeper/dumps/*.json`
   (read-only snapshot of the scene; zip it if it is large).
 - **Settings:** `<game>/BepInEx/config/com.focabr.gk2.autokeeper.cfg` — GitHub does not accept `.cfg`, rename it to `.txt`.
-- **Mod version:** title of the status panel (F9) or of the F11 window, e.g. *GK2 AutoKeeper 0.4.2*.
+- **Mod version:** title of the status panel (F9) or of the F11 window, e.g. *GK2 AutoKeeper 0.4.3*.
 
 ## Roadmap / Próximos passos
 - **Burial:** after the autopsy, carry the body to the graveyard, dig a grave you placed with the graveyard builder, bury the

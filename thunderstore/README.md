@@ -55,7 +55,7 @@ Adjust what it extracts, when it eats and what it does when tired in **F11**; fo
 With **GK2 Mod Framework** installed, the same settings also appear under **Mods** in the main and pause menus.
 
 ## Requirements
-- Graveyard Keeper 2 (Steam, Windows) — version **1.011 or newer** (tested on 1.012; for older game versions use 0.3.44)
+- Graveyard Keeper 2 (Steam, Windows) — version **1.011 or newer** (tested on 1.013; for older game versions use 0.3.44)
 - [BepInExPack 5.4.2305](https://thunderstore.io/c/graveyard-keeper-2/p/BepInEx/BepInExPack/) (BepInEx 5.4.23.x)
 
 ## Installation

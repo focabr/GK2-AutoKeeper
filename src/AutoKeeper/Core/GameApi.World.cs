@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using Pathfinding;
 using UnityEngine;
@@ -99,9 +100,35 @@ namespace AutoKeeper.Core
             return w != null && w.WorldId == MainGame.PlayerData.currentGameSceneId ? w : null;
         }
 
+        /// <summary>
+        /// Every item lying in the scene: the ones placed in the world (<c>droppedItems</c>) and the ones still waiting to be
+        /// placed (<c>queuedDrops</c>). Game 1.013 only places a drop when its spot is on screen (or it falls at the player's
+        /// feet); anything else (the bodies the donkey leaves at the morgue door while the player is inside, every drop of a
+        /// freshly loaded save) waits in the queue until that spot comes into view, then moves to the placed list as the same
+        /// DropData (same uid). Before 1.013 the queue only held drops for scenes that were not loaded.
+        /// </summary>
+        private static IEnumerable<DropData> SceneDrops()
+        {
+            GameSceneData scene = CurrentScene();
+            if (scene.droppedItems != null)
+            {
+                foreach (DropData d in scene.droppedItems)
+                {
+                    yield return d;
+                }
+            }
+            if (scene.queuedDrops != null)
+            {
+                foreach (DropData d in scene.queuedDrops)
+                {
+                    yield return d;
+                }
+            }
+        }
+
         private static DropData FindDropByUid(string uid)
         {
-            foreach (DropData d in CurrentScene().droppedItems)
+            foreach (DropData d in SceneDrops())
             {
                 if (d?.Item != null && d.UniqueId != null && d.UniqueId.Id == uid)
                 {
@@ -156,12 +183,12 @@ namespace AutoKeeper.Core
 
         // ------------------------------------------------------------------ queries
 
-        /// <summary>Regular bodies on the ground of the current scene, nearest first, up to <paramref name="maxDistance"/>.</summary>
+        /// <summary>Regular bodies on the ground of the current scene (placed or still queued), nearest first, up to <paramref name="maxDistance"/>.</summary>
         public static List<GroundItemRef> FindGroundBodies(float maxDistance) => Safe(() =>
         {
             var result = new List<GroundItemRef>();
             Vector3 p = MainGame.PlayerData.position.Value;
-            foreach (DropData d in CurrentScene().droppedItems)
+            foreach (DropData d in SceneDrops()) // placed AND queued (game 1.013: off-screen drops wait in the queue)
             {
                 if (d == null || d.IsRemoving || !IsPlainBody(d.Item))
                 {
@@ -233,6 +260,31 @@ namespace AutoKeeper.Core
         public static bool ObjectExists(string uid) => Safe(() => FindWgoByUid(uid) != null, false, nameof(ObjectExists));
 
         public static bool GroundItemExists(string uid) => Safe(() => FindDropByUid(uid) != null, false, nameof(GroundItemExists));
+
+        /// <summary>Current position of an item on the ground (placed or still queued). false if it is gone.</summary>
+        public static bool TryGetGroundItemPosition(string uid, out Vector3 pos)
+        {
+            Vector3 found = Vector3.zero;
+            bool ok = Safe(() =>
+            {
+                DropData d = FindDropByUid(uid);
+                if (d == null)
+                {
+                    return false;
+                }
+                found = d.Position;
+                return true;
+            }, false, nameof(TryGetGroundItemPosition));
+            pos = found;
+            return ok;
+        }
+
+        /// <summary>Is this ground item still waiting in the game's queue (spot not seen on screen yet, game 1.013+)?</summary>
+        public static bool IsGroundItemQueued(string uid) => Safe(() =>
+        {
+            List<DropData> queue = CurrentScene().queuedDrops;
+            return queue != null && queue.Exists(d => d?.UniqueId != null && d.UniqueId.Id == uid);
+        }, false, nameof(IsGroundItemQueued));
 
         /// <summary>Does the object have a body inside (table, grave)?</summary>
         public static bool ObjectHasBody(string uid) => Safe(() =>
@@ -527,8 +579,7 @@ namespace AutoKeeper.Core
             MovementComponent mc = pc.MovementComponent;
             moveRequested = true;
             lastPathLength = -1f;
-            MovementComponent.StartPathResult r = mc.StartPath(target, scene, scene, MovementType.Recast, PlayerWalkSpeed, "", null,
-                pc.PlayerLocalAreaMovement.Seeker);
+            MovementComponent.StartPathResult r = CallStartPath(mc, target, scene, pc.PlayerLocalAreaMovement.Seeker);
             if (r == MovementComponent.StartPathResult.AlreadyAtDestinationPoint)
             {
                 moveRequested = false;
@@ -551,6 +602,32 @@ namespace AutoKeeper.Core
             mc.SetOnPathLengthReady(len => lastPathLength = len);
             return true;
         }, false, nameof(StartMoveTo));
+
+        private static MethodInfo startPathWithTeleport;
+        private static MethodInfo startPathPlain;
+
+        /// <summary>
+        /// Calls MovementComponent.StartPath (Position destination, Recast). Game 1.013 added a trailing optional
+        /// <c>teleportIfUnreachable</c> parameter whose C# default is TRUE; the bot must walk, never teleport, so it is always
+        /// passed as false. Resolved by reflection so the same DLL still works on 1.011/1.012 (no such parameter).
+        /// </summary>
+        private static MovementComponent.StartPathResult CallStartPath(MovementComponent mc, Vector3 target, string scene, Seeker seeker)
+        {
+            if (startPathWithTeleport == null && startPathPlain == null)
+            {
+                Type[] head = { typeof(Vector3), typeof(string), typeof(string), typeof(MovementType), typeof(float), typeof(string),
+                    typeof(Action), typeof(Seeker), typeof(MovementComponent.DestinationType) };
+                startPathWithTeleport = typeof(MovementComponent).GetMethod("StartPath", BindingFlags.Public | BindingFlags.Instance, null,
+                    new List<Type>(head) { typeof(bool) }.ToArray(), null);
+                startPathPlain = startPathWithTeleport != null ? null
+                    : typeof(MovementComponent).GetMethod("StartPath", BindingFlags.Public | BindingFlags.Instance, null, head, null);
+            }
+            const MovementComponent.DestinationType position = MovementComponent.DestinationType.Position;
+            object[] a = startPathWithTeleport != null
+                ? new object[] { target, scene, scene, MovementType.Recast, PlayerWalkSpeed, "", null, seeker, position, false }
+                : new object[] { target, scene, scene, MovementType.Recast, PlayerWalkSpeed, "", null, seeker, position };
+            return (MovementComponent.StartPathResult)(startPathWithTeleport ?? startPathPlain).Invoke(mc, a);
+        }
 
         /// <summary>MovementComponent.StartPathResult.FailedToFindPath (added in game 1.012; by value so 1.011 still loads).</summary>
         private const int StartPathFailedToFindPath = 3;

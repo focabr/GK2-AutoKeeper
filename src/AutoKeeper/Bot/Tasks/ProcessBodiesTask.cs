@@ -126,6 +126,7 @@ namespace AutoKeeper.Bot.Tasks
         private const float SameRoomDistance = 20f;  // object with no known region but nearby = same room
         private const float IdleRecheckSeconds = 2f;
         private const float BodyAtHandDistance = 25f; // a new body this close, outside the morgue, is picked up before going back in
+        private const float GroundTargetShift = 0.5f; // m a body on the ground may move (placed by the game, physics) before the walk follows it
 
         private readonly Settings settings;
         private readonly Navigator nav;
@@ -1331,6 +1332,11 @@ namespace AutoKeeper.Bot.Tasks
             {
                 standSpot = GameApi.GetApproachSpot(pos, 0.8f);
                 standFacing = Vector2.zero;
+                if (GameApi.IsGroundItemQueued(uid))
+                {
+                    ModLog.Detail(Lang.T("Corpos: o jogo ainda não colocou este corpo no chão (o lugar não apareceu na tela) — ele é colocado quando eu chegar perto",
+                        "Bodies: the game has not placed this body on the ground yet (its spot has not been on screen) — it is placed when I get close"));
+                }
             }
             else if (!GameApi.TryGetStandSpot(uid, out standSpot, out standFacing))
             {
@@ -1394,6 +1400,16 @@ namespace AutoKeeper.Bot.Tasks
             {
                 GameApi.StopMoving();
                 return Replan(gone);
+            }
+            if (RefreshGroundTarget() && !moveStartPending)
+            {
+                GameApi.StopMoving();
+                if (!GameApi.StartMoveTo(standSpot))
+                {
+                    return FailOrSkipDoorResult(Lang.T("o jogo recusou o caminho até o alvo", "the game refused the path to the target"));
+                }
+                pathLengthKnown = false;
+                ResetProgress();
             }
             float dist = GameApi.DistanceTo(standSpot);
             if (moveStartPending)
@@ -1529,6 +1545,19 @@ namespace AutoKeeper.Bot.Tasks
             if (!TargetStillValid(out string gone))
             {
                 return Replan(gone);
+            }
+            if (RefreshGroundTarget() && GameApi.DistanceTo(standSpot) > NearEnough)
+            {
+                // The body settled out of reach when the game placed it: walk to it again.
+                GameApi.StopMoving();
+                GoTo(Step.Move);
+                pathLengthKnown = false;
+                ResetProgress();
+                if (!GameApi.StartMoveTo(standSpot))
+                {
+                    return FailOrSkipDoorResult(Lang.T("o jogo recusou o caminho até o alvo", "the game refused the path to the target"));
+                }
+                return TaskResult.Running;
             }
 
             if (goal == Goal.InspectCrematorium)
@@ -2168,6 +2197,26 @@ namespace AutoKeeper.Bot.Tasks
             {
                 GameApi.FaceTowards(targetPos);
             }
+        }
+
+        /// <summary>
+        /// Body on the ground as the target: follow it if the game moved it. A body still in the game's queue (1.013: its spot
+        /// was not on screen yet) has the position it was meant to land on; the game may settle it a bit elsewhere when it
+        /// places it as the player gets close. true = target moved (targetPos and standSpot updated).
+        /// </summary>
+        private bool RefreshGroundTarget()
+        {
+            if (!targetIsGround || !GameApi.TryGetGroundItemPosition(targetUid, out Vector3 now)
+                || (now - targetPos).sqrMagnitude < GroundTargetShift * GroundTargetShift)
+            {
+                return false;
+            }
+            float moved = Vector3.Distance(now, targetPos);
+            ModLog.Detail(Lang.T($"Corpos: o corpo no chão mudou de lugar ({moved:0.0} m) — sigo a nova posição",
+                $"Bodies: the body on the ground moved ({moved:0.0} m) — following the new position"));
+            targetPos = now;
+            standSpot = GameApi.GetApproachSpot(now, 0.8f);
+            return true;
         }
 
         private bool TargetStillValid(out string reason)

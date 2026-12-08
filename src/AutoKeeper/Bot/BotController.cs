@@ -421,8 +421,8 @@ namespace AutoKeeper.Bot
             }
             if (foods.Count == 0)
             {
-                ModLog.WarnOnce("NoFood", Lang.T($"Comida: energia {s.Energy:0} e nada para comer na barra de atalhos (teclas 1 a 4). {OutOfFoodPlan()}",
-                    $"Food: energy {s.Energy:0} and nothing to eat on the hot bar (keys 1 to 4). {OutOfFoodPlan()}"));
+                ModLog.WarnOnce("NoFood", Lang.T($"Comida: energia {s.Energy:0} e nada para comer na barra de atalhos. {OutOfFoodPlan()}",
+                    $"Food: energy {s.Energy:0} and nothing to eat on the hot bar. {OutOfFoodPlan()}"));
                 return false;
             }
 
@@ -462,7 +462,7 @@ namespace AutoKeeper.Bot
             {
                 if (Time.unscaledTime - eatStartedAt >= EatKeyDelay)
                 {
-                    GameApi.PressHotBar(eatingFood.Slot); // = the player pressing key 1–4
+                    GameApi.PressHotBar(eatingFood.Slot); // = the player pressing hot bar key 1–8
                     eatKeySent = true;
                     eatKeySentAt = Time.unscaledTime;
                     eatKeyTries++;

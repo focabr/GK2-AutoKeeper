@@ -25,6 +25,9 @@ doors, chests, the status panel or the F11 window.
   `expectedMtimeMs`) and give the user the cmd lines (`cd /d …`, `git add`, `git commit`, `git tag`) — authorship focabr, no trailers.
 
 ## Pitfalls (full)
+- Items on the ground: read `droppedItems` AND `queuedDrops` (`GameApi.SceneDrops`). Since game 1.013 an item that falls
+  out of view (bodies delivered while the player is in the morgue, every drop of a freshly loaded save) waits in the queue
+  until its spot is on screen. Reading only `droppedItems` left the bot idle with bodies outside (0.4.3).
 - Never start a walk while the player is in the game's `WorkPlayerState` (the tool motion goes on after Action is
   released): leaving it calls `StopInteraction` → the body goes back to dynamic physics and the path never moves the
   player (Player.log: "Trying to move non-static RB by position"). `GameApi.IsPlayerInWorkState` / `IsPlayerBodyKinematic`;

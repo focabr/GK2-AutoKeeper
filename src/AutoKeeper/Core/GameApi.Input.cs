@@ -49,10 +49,10 @@ namespace AutoKeeper.Core
             pendingActionFrames = 1;
         }
 
-        /// <summary>"Presses" the hot bar key (0..3 = keys 1..4) for one frame: uses the item pinned there.</summary>
+        /// <summary>"Presses" the hot bar key (0..3 = keys 1..4; 4..7 = keys 5..8 on game 1.013+) for one frame: uses the item pinned there.</summary>
         public static void PressHotBar(int slot)
         {
-            pendingHotBarSlot = slot >= 0 && slot < 4 ? slot : -1;
+            pendingHotBarSlot = slot >= 0 && slot < MaxHotBarSlots ? slot : -1;
         }
 
         /// <summary>Holds/releases the action key (work on the object in front). The first frame also counts as "pressed".</summary>
@@ -153,6 +153,9 @@ namespace AutoKeeper.Core
             }
         }
 
+        /// <summary>The hot bar has 8 slots since game 1.013 (4 before; PlayerData.pinnedItems.Length tells which).</summary>
+        private const int MaxHotBarSlots = 8;
+
         private static GameKey HotBarKey(int slot)
         {
             switch (slot)
@@ -160,8 +163,11 @@ namespace AutoKeeper.Core
                 case 0: return GameKey.UseHotBarItem1;
                 case 1: return GameKey.UseHotBarItem2;
                 case 2: return GameKey.UseHotBarItem3;
-                default: return GameKey.UseHotBarItem4;
+                case 3: return GameKey.UseHotBarItem4;
             }
+            // Keys 5..8 only exist in game 1.013+: looked up by name so the DLL still loads on 1.011/1.012.
+            FieldInfo field = typeof(GameKey).GetField("UseHotBarItem" + (slot + 1), BindingFlags.Public | BindingFlags.Static);
+            return field != null ? (GameKey)field.GetValue(null) : GameKey.UseHotBarItem4;
         }
 
         private static bool EnsureInputReflection()

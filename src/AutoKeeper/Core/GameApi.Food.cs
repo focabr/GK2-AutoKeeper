@@ -25,7 +25,7 @@ namespace AutoKeeper.Core
     }
 
     /// <summary>
-    /// Part 6: food from the hot bar. Only reads what is pinned to keys 1–4 (PlayerData.pinnedItems);
+    /// Part 6: food from the hot bar. Only reads what is pinned to the hot bar keys (PlayerData.pinnedItems: 1–4, or 1–8 on game 1.013+);
     /// the eating is done by the game itself, when the bot "presses" the key (GameKey.UseHotBarItemN → TryUseHotBarItem).
     /// </summary>
     internal static partial class GameApi
@@ -40,7 +40,7 @@ namespace AutoKeeper.Core
             {
                 return result;
             }
-            for (int i = 0; i < pinned.Length && i < 4; i++)
+            for (int i = 0; i < pinned.Length && i < 8; i++)
             {
                 string id = pinned[i];
                 if (string.IsNullOrEmpty(id))

@@ -86,13 +86,17 @@ namespace AutoKeeper.Core
                 }
             }
 
+            // Placed drops and, since game 1.013, drops still waiting for their spot to come on screen ("queued": true).
+            var queued = new HashSet<DropData>(scene.queuedDrops?.Where(d => d != null) ?? Enumerable.Empty<DropData>());
             var drops = new JArray();
-            foreach (DropData d in scene.droppedItems.Where(d => d != null).OrderBy(d => Vector3.Distance(d.Position, playerPos)))
+            foreach (DropData d in (scene.droppedItems ?? new List<DropData>()).Where(d => d != null).Concat(queued)
+                .OrderBy(d => Vector3.Distance(d.Position, playerPos)))
             {
                 var j = ItemToJson(d.Item, 2);
                 j["position"] = Vec(d.Position);
                 j["distance"] = Round(Vector3.Distance(d.Position, playerPos));
                 j["area"] = GetNavArea(d.Position);   // walkable region (0 = off the navmesh); compare with navigation.playerArea
+                j["queued"] = queued.Contains(d);
                 drops.Add(j);
             }
 

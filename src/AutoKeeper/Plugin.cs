@@ -20,12 +20,12 @@ namespace AutoKeeper
     {
         public const string Guid = "com.focabr.gk2.autokeeper";
         public const string Name = "GK2 AutoKeeper";
-        public const string Version = "0.4.2";
+        public const string Version = "0.4.3";
 
-        /// <summary>Game version the mod was tested on (GameInfo.Version); its patch builds ("1.012.7") count as tested.</summary>
-        public const string TestedGameVersion = "1.012";
+        /// <summary>Game version the mod was tested on (GameInfo.Version); its patch builds ("1.013.5") count as tested.</summary>
+        public const string TestedGameVersion = "1.013";
 
-        /// <summary>True for the tested version and its patch builds (1.012, 1.012.7...).</summary>
+        /// <summary>True for the tested version and its patch builds (1.013, 1.013.5...).</summary>
         public static bool IsGameTested(string gameVersion) =>
             gameVersion != null && (gameVersion == TestedGameVersion || gameVersion.StartsWith(TestedGameVersion + "."));
 

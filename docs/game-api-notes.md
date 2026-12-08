@@ -301,3 +301,24 @@ The original plan below still applies to the grave (0.3).
   food bag (dump: `bag_food` with `cook_croissant` stacks).
 - `WgoData.GetTeleportPointPosition` logs "Can't find gd point with Id [tp_point_...]" whenever the door has no GD point
   and falls back to the door position.
+
+## 19. Game 1.013 (IL diff 1.012.7 → 1.013.5 + F10 dumps and Player.log of 2026-12-08)
+- `MovementComponent.StartPath(...)` overloads gained a trailing `bool teleportIfUnreachable` (C# default **true**; the
+  constructor also sets the field to true). The old 9-parameter overload is gone (`MissingMethodException`).
+  `GameApi.CallStartPath` resolves the overload by reflection and passes false.
+- Hot bar: `PlayerData.pinnedItems` has 8 slots (`EnsureHotBarSlots`), `GameKey.UseHotBarItem5..8` added.
+- **Drops placed only on screen.** `DropSystem.DropItemInternal` puts an item straight into the world (`AddDrop` →
+  `GameSceneData.droppedItems`) only when the scene is ready AND the spot is visible (`IsDropSpotVisible` →
+  `ChunkManager.IsBoundsVisibleNow`) or it is the player's drop position (`DropData.IsPlayerDropPosition`). Otherwise
+  `AddDropToQueue` → `GameSceneData.queuedDrops`; `QueuedDropPlacer` (one chunk proxy per queued drop) calls
+  `PlaceQueuedDrop` when the proxy becomes visible (at most 8 per frame): the SAME `DropData` (same uid) moves from the
+  queue to `droppedItems`. On load, `SaveCodeFixes_Helper.RequeueSavedDrops` requeues every saved drop (Player.log:
+  "[SaveFixer] RequeueSavedDrops: queued 7 drop(s) for placement on screen"). `GameSceneData.FindDrop(SGuid)` looks in
+  both lists; `CrowNest.CollectAgedDrops` ages both. In 1.012 the queue only held drops for unloaded scenes
+  (`ProcessQueuedDrops` on load). Seen 2026-12-08: the donkey's 2 bodies (`DropItem: body_corpse 1` x2) stayed queued
+  while the player was in the morgue (dump: 1 drop in the whole scene) and appeared at the usual spots next to
+  `tp_RT_morgue_enter` (24.9, 3.6, 17.2) right after the player went out (dump: 3 drops). Mod: `GameApi.SceneDrops()`
+  reads both lists (`queuedDrops` also exists in 1.011/1.012, public).
+- Bigger 1.013 changes not exercised by the mod's own code yet: `PlayerPhysicalBody` (fall recovery, `MoveByPosition`,
+  non-kinematic flag in `SetControlTakenType`), `PlayerController.SetPosition` / `movablePathPosition`, `DropView`
+  (drops resting on supports, `CheckCollectDistance`), `PlayerData.UseItem(Item, bool)`.

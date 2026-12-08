@@ -164,8 +164,8 @@ namespace AutoKeeper.Config
             // ---------------------------------------------------------------- Bot
             AutoEat = Toggle(config, SettingTab.Bot, "Bot", "AutoEat", true,
                 "Comer da barra de atalhos", "Eat from the hot bar",
-                "Com energia baixa, usa um item que recupera energia da barra de atalhos (teclas 1 a 4), como o jogador faria. Come vários seguidos sem passar do máximo e pula itens que aumentam a insanidade.",
-                "When energy is low, uses an energy item from the hot bar (keys 1 to 4), like the player would. Eats several in a row without going over the maximum and skips items that raise insanity.");
+                "Com energia baixa, usa um item que recupera energia da barra de atalhos (teclas 1 a 4; 1 a 8 no jogo 1.013), como o jogador faria. Come vários seguidos sem passar do máximo e pula itens que aumentam a insanidade.",
+                "When energy is low, uses an energy item from the hot bar (keys 1 to 4; 1 to 8 on game 1.013), like the player would. Eats several in a row without going over the maximum and skips items that raise insanity.");
             EatBelowEnergy = Slider(config, SettingTab.Bot, "Bot", "EatBelowEnergy", 20f, 1f, 100f, 1f,
                 "Comer com energia abaixo de", "Eat below energy",
                 "Come quando a energia fica abaixo deste valor. Deixe maior que o valor de desligar o bot.",
